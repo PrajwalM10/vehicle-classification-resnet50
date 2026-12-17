@@ -1,5 +1,3 @@
-import os
-import gdown
 import streamlit as st
 import torch
 import torch.nn as nn
@@ -7,6 +5,8 @@ from torchvision import models, transforms
 from PIL import Image
 import time
 import base64
+import os
+import gdown
 from io import BytesIO
 
 # --- Page Config ---
@@ -17,7 +17,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# --- CSS: Cyber-Grid, Moving Highway Animation, Glassmorphism & Glow ---
+# --- CSS: Cyber-Grid, Moving Highway, Animated Pipeline, Laser Scan & Glow ---
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap');
@@ -87,6 +87,12 @@ st.markdown("""
 @keyframes roadDash {
     0% { background-position: 0 0; }
     100% { background-position: -80px 0; }
+}
+@keyframes signalMove {
+    0% { left: -10%; opacity: 0; }
+    15% { opacity: 1; }
+    85% { opacity: 1; }
+    100% { left: 100%; opacity: 0; }
 }
 @keyframes barFill {
     0% { width: 0%; }
@@ -189,7 +195,7 @@ st.markdown("""
     justify-content: center;
     flex-wrap: wrap;
     gap: 1.5rem;
-    margin: 1.2rem auto 2rem auto;
+    margin: 1.2rem auto 1.5rem auto;
     max-width: 820px;
 }
 .stat-chip {
@@ -203,38 +209,74 @@ st.markdown("""
 }
 .stat-chip b { color: #38bdf8; }
 
-/* Glass Cards Grid */
-.cards-grid {
+/* Sleek Animated Pipeline Strip */
+.pipeline-wrap {
     position: relative;
     z-index: 1;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 1.2rem;
-    margin: 1rem 0 2.5rem 0;
-    animation: fadeSlideUp 1s ease-out;
-}
-.glass-card {
-    background: rgba(15, 23, 42, 0.58);
-    border: 1px solid rgba(148, 163, 184, 0.14);
-    border-radius: 18px;
-    padding: 1.5rem;
+    max-width: 920px;
+    margin: 0.5rem auto 2.2rem auto;
+    padding: 1.1rem 1.4rem;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(56, 189, 248, 0.25);
     backdrop-filter: blur(14px);
-    transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    overflow: hidden;
+    animation: fadeSlideUp 0.9s ease-out;
 }
-.glass-card:hover {
-    transform: translateY(-7px);
-    border-color: rgba(56, 189, 248, 0.55);
-    box-shadow: 0 18px 36px -12px rgba(56, 189, 248, 0.3);
+.pipeline-line {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    top: 50%;
+    height: 2px;
+    background: rgba(56, 189, 248, 0.18);
+    transform: translateY(-50%);
+    z-index: 0;
 }
-.c-icon { font-size: 1.9rem; margin-bottom: 0.6rem; }
-.c-title {
+.pipeline-pulse {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 90px;
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, #38bdf8, #e879f9, transparent);
+    box-shadow: 0 0 14px #38bdf8;
+    transform: translateY(-50%);
+    animation: signalMove 2.8s ease-in-out infinite;
+    z-index: 0;
+}
+.pipe-node {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #0b1120;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    padding: 0.55rem 1.05rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #e2e8f0;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+}
+.pipe-node:hover {
+    border-color: #38bdf8;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+    transform: translateY(-2px);
+}
+.pipe-step {
+    color: #38bdf8;
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 1.06rem;
-    font-weight: 600;
-    color: #f1f5f9;
-    margin-bottom: 0.35rem;
+    font-weight: 700;
+    font-size: 0.75rem;
 }
-.c-text { font-size: 0.87rem; color: #94a3b8; margin: 0; line-height: 1.5; }
 
 /* Styled Uploader */
 [data-testid="stFileUploader"] {
@@ -335,80 +377,6 @@ st.markdown("""
     background: linear-gradient(90deg, #10b981, #38bdf8, #e879f9);
     box-shadow: 0 0 14px rgba(56, 189, 248, 0.65);
 }
-/* Sleek Animated Pipeline Strip (Replaces Feature Cards) */
-.pipeline-wrap {
-    position: relative;
-    z-index: 1;
-    max-width: 920px;
-    margin: 0.5rem auto 2.2rem auto;
-    padding: 1.1rem 1.4rem;
-    border-radius: 999px;
-    background: rgba(15, 23, 42, 0.55);
-    border: 1px solid rgba(56, 189, 248, 0.25);
-    backdrop-filter: blur(14px);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    overflow: hidden;
-    animation: fadeSlideUp 0.9s ease-out;
-}
-.pipeline-line {
-    position: absolute;
-    left: 6%;
-    right: 6%;
-    top: 50%;
-    height: 2px;
-    background: rgba(56, 189, 248, 0.18);
-    transform: translateY(-50%);
-    z-index: 0;
-}
-.pipeline-pulse {
-    position: absolute;
-    top: 50%;
-    left: 0;
-    width: 90px;
-    height: 3px;
-    border-radius: 999px;
-    background: linear-gradient(90deg, transparent, #38bdf8, #e879f9, transparent);
-    box-shadow: 0 0 14px #38bdf8;
-    transform: translateY(-50%);
-    animation: signalMove 2.8s ease-in-out infinite;
-    z-index: 0;
-}
-@keyframes signalMove {
-    0% { left: -10%; opacity: 0; }
-    15% { opacity: 1; }
-    85% { opacity: 1; }
-    100% { left: 100%; opacity: 0; }
-}
-.pipe-node {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: #0b1120;
-    border: 1px solid rgba(148, 163, 184, 0.25);
-    padding: 0.55rem 1.05rem;
-    border-radius: 999px;
-    font-size: 0.85rem;
-    font-weight: 500;
-    color: #e2e8f0;
-    transition: all 0.3s ease;
-    white-space: nowrap;
-}
-.pipe-node:hover {
-    border-color: #38bdf8;
-    box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
-    transform: translateY(-2px);
-}
-.pipe-step {
-    color: #38bdf8;
-    font-family: 'Space Grotesk', sans-serif;
-    font-weight: 700;
-    font-size: 0.75rem;
-}
 </style>
 """, unsafe_allow_html=True)
 
@@ -416,10 +384,8 @@ st.markdown("""
 CLASSES = ["Bus", "Car", "Motorcycle", "Truck"]
 ICONS = {"Bus": "🚌", "Car": "🚗", "Motorcycle": "🏍️", "Truck": "🚚"}
 MODEL_PATH = "resnet50_vehicle_classifier.pth"
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
-@st.cache_resource
 GDRIVE_FILE_ID = "1ha-optiCP4J1v0OYlPwgLxJtJtRJSUdK"
+DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 @st.cache_resource
 def load_model():
@@ -489,11 +455,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # --- Load Model ---
-try:
-    model = load_model()
-except FileNotFoundError:
-    st.error(f"Could not find `{MODEL_PATH}` in this folder. Place it next to `autovision_app.py`.")
-    st.stop()
+model = load_model()
 
 # --- UPLOADER ---
 st.markdown("<h3 style='text-align:center; font-family:Space Grotesk,sans-serif; margin-bottom:1rem;'>📤 Upload a Road Image</h3>", unsafe_allow_html=True)
@@ -517,7 +479,6 @@ if uploaded is not None:
         st.markdown(f'<div class="scan-box"><img src="data:image/png;base64,{img_b64}" alt="Uploaded Vehicle"><div class="scan-line"></div></div>', unsafe_allow_html=True)
 
     with col2:
-        # NO leading indentation so Streamlit renders pure HTML instead of code blocks
         bars_html = ""
         for i, cls in enumerate(CLASSES):
             pct = float(probs[i]) * 100
